@@ -65,6 +65,10 @@ function createState(playerInformations) {
 }
 
 export function playHydraTurn(state, faction) {
+	if (!['guild', 'imperial', 'necros', 'wild'].includes(faction)) {
+		throw new Error(`Unknown faction: ${faction}`)
+	}
+
 	const player = state.currentPlayer()
 	if (!player) {
 		throw new Error('Cannot play a Hydra turn without a current player')
@@ -76,14 +80,7 @@ export function playHydraTurn(state, faction) {
 	if (faction === 'necros') {
 		affectedHead = new Head()
 		player.hydraHeads.push(affectedHead)
-	} else {
-		if (heads.length === 0) {
-			return {
-				combat: 0,
-				todo: 'sacrifice the last market card',
-			}
-		}
-
+	} else if (heads.length > 0) {
 		affectedHead = heads.reduce((largest, head) =>
 			head.totalCards > largest.totalCards ? head : largest,
 		)
@@ -96,27 +93,39 @@ export function playHydraTurn(state, faction) {
 		}
 	}
 
-	switch (faction) {
-		case 'imperial':
-			affectedHead.imperialCards += 1
-			state.hydraHealth += affectedHead.totalCards
-			break
-		case 'guild':
-			affectedHead.totalCards += 1
-			break
-		case 'necros':
-			break
-		case 'wild':
-			// TODO: indicate player that they must discard two cards.
-			break
-		default:
-			throw new Error(`Unknown faction: ${faction}`)
+	if (affectedHead) {
+		switch (faction) {
+			case 'imperial':
+				affectedHead.imperialCards += 1
+				state.hydraHealth += affectedHead.totalCards
+				break
+			case 'guild':
+				affectedHead.totalCards += 1
+				break
+			case 'necros':
+				break
+			case 'wild':
+				break
+		}
 	}
 
-	const combat = heads.reduce((sum, head) => sum + head.combat(), 0)
+	const combat = player
+		.headsAlive()
+		.reduce((sum, head) => sum + head.combat(), 0)
+	const destroyedHeads = player.hydraHeads.filter((head) => head.isDead)
+	const livingHeads = player.hydraHeads.filter((head) => !head.isDead)
+	player.hydraHeads.splice(0, player.hydraHeads.length, ...livingHeads)
+	for (let i = 0; i < destroyedHeads.length * 2; i += 1) {
+		player.hydraHeads.push(new Head())
+	}
 
 	return {
 		combat,
-		todo: faction === 'wild' ? 'discard two cards' : null,
+		todo:
+			heads.length === 0 && faction !== 'necros'
+				? 'sacrifice the last market card'
+				: faction === 'wild'
+					? 'discard two cards'
+					: null,
 	}
 }
