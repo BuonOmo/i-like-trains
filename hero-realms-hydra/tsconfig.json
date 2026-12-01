@@ -1,0 +1,4 @@
+{
+	"compilerOptions": { "checkJs": true },
+	"include": ["src/**/*", "index.d.ts"],
+}
