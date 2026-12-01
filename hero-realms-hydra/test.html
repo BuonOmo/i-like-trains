@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Hydra turn tests</title>
+		<link
+			rel="stylesheet"
+			href="https://esm.sh/jsondiffpatch@0.6.0/lib/formatters/styles/html.css"
+			type="text/css"
+		/>
+		<style>
+			.test {
+				border-bottom: 1px solid #ccc;
+				padding: 1rem 0;
+			}
+			.test-error {
+				color: #b00020;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Hydra turn tests</h1>
+		<div id="results"></div>
+		<script type="module">
+			import * as jsondiffpatch from 'https://esm.sh/jsondiffpatch@0.6.0'
+			import * as htmlFormatter from 'https://esm.sh/jsondiffpatch@0.6.0/formatters/html'
+			import { State, playHydraTurn } from './index.js'
+
+			const results = document.querySelector('#results')
+
+			function runTest(name, before, faction, after) {
+				const section = document.createElement('section')
+				section.className = 'test'
+				const title = document.createElement('h2')
+				title.textContent = name
+				section.append(title)
+
+				try {
+					const state = reify(before)
+					playHydraTurn(state, faction)
+					const actual = serialize(state)
+					const diff = jsondiffpatch.diff(actual, after)
+
+					if (diff === undefined) {
+						const success = document.createElement('p')
+						success.textContent = 'PASS'
+						section.append(success)
+					} else {
+						const error = document.createElement('p')
+						error.className = 'test-error'
+						error.textContent =
+							'FAIL: updated state differs from expected state'
+						section.append(error)
+
+						const htmlDiff = document.createElement('div')
+						htmlDiff.innerHTML = htmlFormatter.format(diff, actual)
+						section.append(htmlDiff)
+					}
+				} catch (error) {
+					const message = document.createElement('p')
+					message.className = 'test-error'
+					message.textContent = `FAIL: ${error.message}`
+					section.append(message)
+				}
+
+				results.append(section)
+			}
+
+			function reify(description) {
+				const state = new State()
+				state.hydraHealth = description.hydraHealth
+				state.hydraTurn = description.hydraTurn
+				state.currentPlayerIndex = description.currentPlayerIndex
+				state.players = description.players.map((playerData) => ({
+					name: playerData.name,
+					color: playerData.color,
+					hydraHeads: playerData.hydraHeads.map((headData) => ({
+						...headData,
+						combat() {
+							return this.totalCards
+						},
+					})),
+					headsAlive() {
+						return this.hydraHeads.filter((head) => !head.isDead)
+					},
+				}))
+				return state
+			}
+
+			function serialize(state) {
+				return {
+					hydraHealth: state.hydraHealth,
+					hydraTurn: state.hydraTurn,
+					currentPlayerIndex: state.currentPlayerIndex,
+					players: state.players.map((player) => ({
+						name: player.name,
+						color: player.color,
+						hydraHeads: player.hydraHeads.map(
+							({ isDead, imperialCards, totalCards }) => ({
+								isDead,
+								imperialCards,
+								totalCards,
+							}),
+						),
+					})),
+				}
+			}
+
+			runTest(
+				'one dead, one alive',
+				{
+					hydraHealth: 0,
+					hydraTurn: false,
+					currentPlayerIndex: 0,
+					players: [
+						{
+							name: 'Player 1',
+							color: 'red',
+							hydraHeads: [
+								{
+									isDead: true,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+							],
+						},
+					],
+				},
+				'guild',
+				{
+					hydraHealth: 0,
+					hydraTurn: false,
+					currentPlayerIndex: 0,
+					players: [
+						{
+							name: 'Player 1',
+							color: 'red',
+							hydraHeads: [
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 3,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+							],
+						},
+					],
+				},
+			)
+
+			runTest(
+				'two dead',
+				{
+					hydraHealth: 0,
+					hydraTurn: false,
+					currentPlayerIndex: 0,
+					players: [
+						{
+							name: 'Player 1',
+							color: 'red',
+							hydraHeads: [
+								{
+									isDead: true,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+								{
+									isDead: true,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+							],
+						},
+					],
+				},
+				'guild',
+				{
+					hydraHealth: 0,
+					hydraTurn: false,
+					currentPlayerIndex: 0,
+					players: [
+						{
+							name: 'Player 1',
+							color: 'red',
+							hydraHeads: [
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+							],
+						},
+					],
+				},
+			)
+		</script>
+	</body>
+</html>
