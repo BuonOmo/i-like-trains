@@ -117,7 +117,7 @@ export function playHydraTurn(state, faction, chosenHead) {
 				affectedHead.totalCards += 1
 				break
 			case 'necros':
-				player.hydraHeads.push(affectedHead)
+				player.hydraHeads.push(new Head())
 				break
 			case 'wild':
 				if (todo)

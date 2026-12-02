@@ -332,6 +332,52 @@
 			)
 
 			runTest(
+				"necros' new head should have 1 card",
+				{
+					hydraHealth: 0,
+					hydraTurn: false,
+					currentPlayerIndex: 0,
+					players: [
+						{
+							name: 'Player 1',
+							color: 'red',
+							hydraHeads: [
+								{
+									isDead: false,
+									imperialCards: 2,
+									totalCards: 5,
+								},
+							],
+						},
+					],
+				},
+				'necros',
+				{
+					hydraHealth: 0,
+					hydraTurn: false,
+					currentPlayerIndex: 0,
+					players: [
+						{
+							name: 'Player 1',
+							color: 'red',
+							hydraHeads: [
+								{
+									isDead: false,
+									imperialCards: 2,
+									totalCards: 5,
+								},
+								{
+									isDead: false,
+									imperialCards: 0,
+									totalCards: 1,
+								},
+							],
+						},
+					],
+				},
+			)
+
+			runTest(
 				'necros action should not increment original affected head',
 				{
 					hydraHealth: 0,
