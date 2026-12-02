@@ -580,22 +580,17 @@
 			const storageKey = 'hero-realms-hydra-game'
 			const setup = $('#setup')
 			let state
-			let selectedFaction = 'guild'
+			let selectedFaction = null
 			let selectedHead = null
 			let turnResult = null
 
 			function saveGame() {
 				try {
-					const selectedHeadIndex = selectedHead
-						? state.currentPlayer().hydraHeads.indexOf(selectedHead)
-						: null
 					localStorage.setItem(
 						storageKey,
 						JSON.stringify({
 							version: 1,
 							state,
-							selectedFaction,
-							selectedHeadIndex,
 							turnResult,
 						}),
 					)
@@ -624,8 +619,7 @@
 					game.players.length < 1 ||
 					game.players.length > 3 ||
 					!nonnegativeInteger(game.currentPlayerIndex) ||
-					game.currentPlayerIndex >= game.players.length ||
-					!factions.includes(data.selectedFaction)
+					game.currentPlayerIndex >= game.players.length
 				) {
 					throw new Error('Invalid saved game')
 				}
@@ -686,34 +680,9 @@
 						},
 					)
 				})
-				let restoredHead = null
-				if (data.selectedHeadIndex !== null) {
-					const heads = restored.currentPlayer().hydraHeads
-					if (
-						!nonnegativeInteger(data.selectedHeadIndex) ||
-						data.selectedHeadIndex >= heads.length
-					) {
-						throw new Error('Invalid saved head selection')
-					}
-					restoredHead = heads[data.selectedHeadIndex]
-					const livingHeads = restored.currentPlayer().headsAlive()
-					const max = Math.max(
-						...livingHeads.map((head) => head.totalCards),
-					)
-					if (
-						!restored.hydraTurn ||
-						data.turnResult !== null ||
-						restoredHead.isDead ||
-						restoredHead.totalCards !== max ||
-						livingHeads.filter((head) => head.totalCards === max)
-							.length < 2
-					) {
-						throw new Error('Invalid saved head selection')
-					}
-				}
 				state = restored
-				selectedFaction = data.selectedFaction
-				selectedHead = restoredHead
+				selectedFaction = null
+				selectedHead = null
 				turnResult = data.turnResult
 				return true
 			}
@@ -800,7 +769,7 @@
 					return
 				}
 				state = createState(players)
-				selectedFaction = 'guild'
+				selectedFaction = null
 				selectedHead = null
 				turnResult = null
 				setup.close()
@@ -875,7 +844,7 @@
 							})
 						choice.setAttribute('aria-pressed', 'true')
 						card.classList.add('selected')
-						$('#resolve-hydra-turn').disabled = false
+						$('#resolve-hydra-turn').disabled = !selectedFaction
 						saveGame()
 					})
 					choice.className = 'head-select head-choice'
@@ -1096,13 +1065,7 @@
 						),
 					)
 					const next = button('Next player', () => {
-						state.currentPlayerIndex =
-							(state.currentPlayerIndex + 1) %
-							state.players.length
-						state.hydraTurn = false
-						selectedHead = null
-						turnResult = null
-						render()
+						closeHydraPanel()
 					})
 					next.className = 'primary'
 					panel.append(next)
@@ -1176,12 +1139,36 @@
 						selectedHead = null
 						render()
 					},
-					candidates.length > 1 && !selectedHead,
+					!selectedFaction ||
+						(candidates.length > 1 && !selectedHead),
 				)
 				resolve.className = 'primary'
 				resolve.id = 'resolve-hydra-turn'
 				panel.append(resolve)
 			}
+
+			function closeHydraPanel() {
+				if (turnResult) {
+					state.currentPlayerIndex =
+						(state.currentPlayerIndex + 1) % state.players.length
+				}
+				state.hydraTurn = false
+				selectedFaction = null
+				selectedHead = null
+				turnResult = null
+				render()
+			}
+
+			document.addEventListener('click', (event) => {
+				const panel = $('#hydra-panel')
+				if (
+					state?.hydraTurn &&
+					!panel.contains(event.target)
+				) {
+					closeHydraPanel()
+					event.stopPropagation()
+				}
+			}, true)
 
 			function render() {
 				const current = state.currentPlayer()
@@ -1193,9 +1180,7 @@
 				const title = $('#turn-title')
 				title.textContent = won
 					? 'The Hydra is defeated'
-					: state.hydraTurn
-						? `Hydra turn · ${current.name}`
-						: `${current.name}'s turn`
+					: `${current.name}'s turn`
 				title.style.color = won ? '' : `var(--${current.color})`
 				const turnHelp = won
 					? 'The party wins.'
@@ -1226,6 +1211,9 @@
 
 			$('#end-turn').addEventListener('click', () => {
 				state.hydraTurn = true
+				selectedFaction = null
+				selectedHead = null
+				turnResult = null
 				render()
 			})
 			document.querySelectorAll('[data-damage]').forEach((button) => {
