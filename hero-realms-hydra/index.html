@@ -289,6 +289,13 @@
 			.guard-icon {
 				background-image: url('assets/icon-guard.webp');
 				color: white;
+				&::before {
+					content: 'GUARD';
+					position: absolute;
+					top: 0;
+					font-size: 0.6rem;
+					font-family: monospace;
+				}
 			}
 			.actions {
 				display: flex;
@@ -571,7 +578,10 @@
 						}
 					}
 				}
-				if (new Set(game.players.map((player) => player.color)).size !== game.players.length) {
+				if (
+					new Set(game.players.map((player) => player.color)).size !==
+					game.players.length
+				) {
 					throw new Error('Invalid saved player colors')
 				}
 				if (
@@ -579,7 +589,11 @@
 					(!game.hydraTurn ||
 						!data.turnResult ||
 						!nonnegativeInteger(data.turnResult.combat) ||
-						![null, 'discard two cards', 'sacrifice the last market card'].includes(data.turnResult.todo))
+						![
+							null,
+							'discard two cards',
+							'sacrifice the last market card',
+						].includes(data.turnResult.todo))
 				) {
 					throw new Error('Invalid saved turn result')
 				}
@@ -588,30 +602,38 @@
 				restored.hydraTurn = game.hydraTurn
 				restored.currentPlayerIndex = game.currentPlayerIndex
 				restored.players.forEach((player, index) => {
-					player.hydraHeads = game.players[index].hydraHeads.map((savedHead) => {
-						const head = new Head()
-						head.isDead = savedHead.isDead
-						head.imperialCards = savedHead.imperialCards
-						head.totalCards = savedHead.totalCards
-						return head
-					})
+					player.hydraHeads = game.players[index].hydraHeads.map(
+						(savedHead) => {
+							const head = new Head()
+							head.isDead = savedHead.isDead
+							head.imperialCards = savedHead.imperialCards
+							head.totalCards = savedHead.totalCards
+							return head
+						},
+					)
 				})
 				let restoredHead = null
 				if (data.selectedHeadIndex !== null) {
 					const heads = restored.currentPlayer().hydraHeads
-					if (!nonnegativeInteger(data.selectedHeadIndex) || data.selectedHeadIndex >= heads.length) {
+					if (
+						!nonnegativeInteger(data.selectedHeadIndex) ||
+						data.selectedHeadIndex >= heads.length
+					) {
 						throw new Error('Invalid saved head selection')
 					}
 					restoredHead = heads[data.selectedHeadIndex]
 					const livingHeads = restored.currentPlayer().headsAlive()
-					const max = Math.max(...livingHeads.map((head) => head.totalCards))
+					const max = Math.max(
+						...livingHeads.map((head) => head.totalCards),
+					)
 					if (
 						!restored.hydraTurn ||
 						data.turnResult !== null ||
 						data.selectedFaction === 'necros' ||
 						restoredHead.isDead ||
 						restoredHead.totalCards !== max ||
-						livingHeads.filter((head) => head.totalCards === max).length < 2
+						livingHeads.filter((head) => head.totalCards === max)
+							.length < 2
 					) {
 						throw new Error('Invalid saved head selection')
 					}
