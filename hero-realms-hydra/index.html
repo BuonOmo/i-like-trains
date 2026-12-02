@@ -102,12 +102,25 @@
 				background: var(--ink);
 			}
 			.topbar {
+				position: fixed;
+				top: 0;
+				left: 0;
+				right: 0;
+				z-index: 10;
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
 				gap: 1rem;
 				padding: 1rem clamp(1rem, 3vw, 2.5rem);
 				border-bottom: 1px solid var(--line);
+				background: var(--background);
+				transform: translateY(calc(-100% + 8px));
+				transition: transform 0.2s ease;
+			}
+			.topbar.is-visible,
+			.topbar:hover,
+			.topbar:focus-within {
+				transform: translateY(0);
 			}
 			.topbar h1 {
 				font-size: 1.4rem;
@@ -494,13 +507,16 @@
 		</style>
 	</head>
 	<body>
-		<header class="topbar">
+		<header class="topbar is-visible">
 			<div>
 				<span>Hero Realms</span>
 				<h1>Hydra Challenge</h1>
 			</div>
 			<button id="new-game" type="button">New game</button>
 		</header>
+		<script>
+			setTimeout(() => document.querySelector('.topbar').classList.remove('is-visible'), 1000)
+		</script>
 		<p id="storage-warning" class="storage-warning" role="alert" hidden></p>
 		<main id="game" hidden>
 			<div class="turnbar">
