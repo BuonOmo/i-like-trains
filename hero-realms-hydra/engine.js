@@ -86,17 +86,19 @@ export function playHydraTurn(state, faction, chosenHead) {
 		throw new Error('The chosen head must be a living head with the most cards')
 	}
 	let affectedHead
+	let todo
 
-	if (faction === 'necros') {
-		affectedHead = new Head()
-		player.hydraHeads.push(affectedHead)
-	} else if (heads.length > 0) {
+	if (heads.length > 0) {
 		affectedHead =
 			chosenHead ||
 			heads.reduce((largest, head) =>
 				head.totalCards > largest.totalCards ? head : largest,
 			)
-		affectedHead.totalCards += 1
+		if (faction !== 'necros') {
+			affectedHead.totalCards += 1
+		}
+	} else if (faction !== 'necros') {
+		todo = 'sacrifice the last market card'
 	}
 
 	for (const head of heads) {
@@ -105,7 +107,7 @@ export function playHydraTurn(state, faction, chosenHead) {
 		}
 	}
 
-	if (affectedHead) {
+	if (affectedHead || faction === 'necros') {
 		switch (faction) {
 			case 'imperial':
 				affectedHead.imperialCards += 1
@@ -115,8 +117,12 @@ export function playHydraTurn(state, faction, chosenHead) {
 				affectedHead.totalCards += 1
 				break
 			case 'necros':
+				player.hydraHeads.push(affectedHead)
 				break
 			case 'wild':
+				if (todo)
+					throw new Error('Cannot discard cards when there are no heads alive')
+				todo = 'discard two cards'
 				break
 		}
 	}
@@ -133,11 +139,6 @@ export function playHydraTurn(state, faction, chosenHead) {
 
 	return {
 		combat,
-		todo:
-			heads.length === 0 && faction !== 'necros'
-				? 'sacrifice the last market card'
-				: faction === 'wild'
-					? 'discard two cards'
-					: null,
+		todo,
 	}
 }

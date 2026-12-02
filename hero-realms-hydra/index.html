@@ -53,7 +53,12 @@
 				padding: 0.65rem 0.85rem;
 			}
 			button:hover:not(:disabled) {
-				border-color: var(--gold);
+				&:not(.head-select) {
+					border-color: var(--gold);
+				}
+				&.head-select .head-image {
+					filter: drop-shadow(0 0 10px var(--gold));
+				}
 			}
 			button:focus-visible,
 			input:focus-visible,
@@ -259,6 +264,7 @@
 				background: transparent;
 			}
 			.head-select .head-image {
+				transition: filter 0.5s;
 				filter: drop-shadow(0 0 4px var(--gold));
 			}
 			.head-select[aria-pressed='true'] .head-image {
@@ -360,8 +366,7 @@
 				height: 1.75rem;
 				object-fit: contain;
 			}
-			.faction[aria-pressed='true'],
-			.head-choice[aria-pressed='true'] {
+			.faction[aria-pressed='true'] {
 				border-color: var(--gold);
 				color: var(--gold);
 			}
@@ -698,7 +703,6 @@
 					if (
 						!restored.hydraTurn ||
 						data.turnResult !== null ||
-						data.selectedFaction === 'necros' ||
 						restoredHead.isDead ||
 						restoredHead.totalCards !== max ||
 						livingHeads.filter((head) => head.totalCards === max)
@@ -820,12 +824,7 @@
 			}
 
 			function tiedHeads() {
-				if (
-					!state.hydraTurn ||
-					turnResult ||
-					selectedFaction === 'necros'
-				)
-					return []
+				if (!state.hydraTurn || turnResult) return []
 				const heads = state.currentPlayer().headsAlive()
 				const max = Math.max(0, ...heads.map((head) => head.totalCards))
 				const candidates = heads.filter(
@@ -854,9 +853,7 @@
 			}
 
 			function renderHead(player, head, index, inPanel = false) {
-				const isSelected =
-					head === selectedHead ||
-					(inPanel && sameHead(head, selectedHead))
+				const isSelected = inPanel && sameHead(head, selectedHead)
 				const card = element(
 					'article',
 					undefined,
@@ -865,31 +862,23 @@
 				const top = element('div', undefined, 'head-top')
 				const portrait = image(`assets/head-${player.color}.png`)
 				portrait.className = `head-image head-image-${player.color}`
-				if (
-					inPanel ||
-					(player === state.currentPlayer() &&
-						distinctTiedHeads().length > 1 &&
-						tiedHeads().includes(head))
-				) {
+				if (inPanel) {
 					const choice = button('', () => {
 						const panel = $('#hydra-panel')
-						const scrollTop = panel.scrollTop
 						selectedHead = head
-						render()
-						if (inPanel) {
-							panel.scrollTop = scrollTop
-							panel
-								.querySelector(
-									'.head-choice[aria-pressed="true"]',
-								)
-								.focus({ preventScroll: true })
-						} else {
-							$('#zones')
-								.querySelector('[aria-pressed="true"]')
-								.focus()
-						}
+						panel
+							.querySelectorAll('.head-choice[aria-pressed="true"]')
+							.forEach((previous) => {
+								if (previous === choice) return
+								previous.setAttribute('aria-pressed', 'false')
+								previous.closest('.head').classList.remove('selected')
+							})
+						choice.setAttribute('aria-pressed', 'true')
+						card.classList.add('selected')
+						$('#resolve-hydra-turn').disabled = false
+						saveGame()
 					})
-					choice.className = `head-select${inPanel ? ' head-choice' : ''}`
+					choice.className = 'head-select head-choice'
 					choice.setAttribute(
 						'aria-label',
 						`Select ${player.name}'s head ${index + 1}`,
@@ -1122,7 +1111,7 @@
 				panel.append(
 					element(
 						'p',
-						'Choose the faction of the last market card. If it has no faction, choose Guild.',
+						'Select the faction of the last market card. If it has no faction, choose Guild.',
 						'muted',
 					),
 				)
@@ -1151,7 +1140,11 @@
 				const candidates = distinctTiedHeads()
 				if (candidates.length > 1) {
 					panel.append(
-						element('p', 'Choose the head that will be affected'),
+						element(
+							'p',
+							'Choose the head that will be affected',
+							'muted',
+						),
 					)
 					const choices = element(
 						'div',
@@ -1187,6 +1180,7 @@
 					candidates.length > 1 && !selectedHead,
 				)
 				resolve.className = 'primary'
+				resolve.id = 'resolve-hydra-turn'
 				panel.append(resolve)
 			}
 
