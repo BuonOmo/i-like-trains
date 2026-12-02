@@ -120,38 +120,37 @@
 				padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem;
 			}
 			.turnbar {
+				position: relative;
+				z-index: 1;
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
 				gap: 1rem;
 				flex-wrap: wrap;
 				margin-bottom: 1.5rem;
+				pointer-events: none;
+			}
+			.turnbar > * {
+				pointer-events: auto;
 			}
 			.turnbar h2 {
 				font-size: clamp(1.5rem, 3vw, 2.2rem);
 			}
-			.turnbar p {
-				margin-top: 0.3rem;
-			}
 			.board {
-				display: grid;
-				grid-template-columns:
-					minmax(0, 1fr) minmax(15rem, 22rem)
-					minmax(0, 1fr);
-				gap: 1rem;
-				align-items: start;
+				position: relative;
+				min-width: 100%;
+			}
+			.board-viewport {
+				overflow-x: auto;
 			}
 			.body-zone {
-				grid-column: 2;
-				grid-row: 1;
+				position: absolute;
+				left: 50%;
+				top: 50%;
+				transform: translate(-50%, -50%);
+				width: 18rem;
 				text-align: center;
 				padding: 1.5rem;
-			}
-			.body-zone h2 {
-				font-size: 1.65rem;
-			}
-			.body-zone p {
-				margin-top: 0.5rem;
 			}
 			.health-coin,
 			.stat-coin {
@@ -165,51 +164,45 @@
 				font-size: 1rem;
 			}
 			.health-coin {
+				display: grid;
 				background-image: url('assets/coin-health.webp');
 				width: 7rem;
 				height: 7rem;
 				font-size: 1.6rem;
-				margin: 0.75rem auto;
+				margin: 0.75rem auto 0;
 				color: var(--black);
 			}
 			#health {
 				color: var(--black);
 			}
 			.health-controls {
+				position: relative;
 				display: flex;
-				justify-content: center;
-				gap: 0.5rem;
+				justify-content: space-between;
 				align-items: center;
+				width: 7rem;
+				margin: -1.375rem auto 0;
 			}
-			.health-controls input {
-				width: 5rem;
+			.health-controls button {
+				width: 2.75rem;
+				height: 2.75rem;
+				padding: 0;
+				border-color: transparent;
+				border-radius: 50%;
+				background: url('assets/coin-combat.webp') center / contain no-repeat;
+				color: var(--dark);
+				font-weight: 800;
 			}
-			.zones {
+			.zones,
+			.zone,
+			.heads {
 				display: contents;
 			}
 			.zone {
 				min-width: 0;
-				border-top: 4px solid var(--player-color);
-				padding: 1rem;
-			}
-			.zone:nth-child(1) {
-				grid-column: 1;
-				grid-row: 1;
-			}
-			.zone:nth-child(2) {
-				grid-column: 3;
-				grid-row: 1;
-			}
-			.zone:nth-child(3) {
-				grid-column: 2;
-				grid-row: 2;
 			}
 			.zone-heading {
-				display: flex;
-				justify-content: space-between;
-				align-items: baseline;
-				gap: 0.5rem;
-				margin-bottom: 1rem;
+				display: none;
 			}
 			.zone-heading h2 {
 				font-size: 1.35rem;
@@ -219,17 +212,17 @@
 				font-size: 0.8rem;
 			}
 			.heads {
-				display: grid;
-				grid-template-columns: repeat(
-					auto-fit,
-					minmax(min(100%, 10rem), 11rem)
-				);
-				justify-content: center;
-				gap: 1rem;
+				min-width: 0;
+			}
+			.heads > .muted {
+				display: none;
 			}
 			.head {
+				position: absolute;
+				width: 11rem;
 				min-width: 0;
 				text-align: center;
+				transform-origin: top left;
 			}
 			.head.dead {
 				opacity: 0.65;
@@ -423,11 +416,17 @@
 				padding: 1rem clamp(1rem, 3vw, 2.5rem);
 			}
 			@media (max-width: 700px) {
+				.board-viewport {
+					overflow: visible;
+				}
 				.board {
 					display: flex;
 					flex-direction: column;
+					gap: 1rem;
 				}
 				.body-zone {
+					position: static;
+					transform: none;
 					width: 100%;
 				}
 				.zones {
@@ -439,11 +438,34 @@
 					padding-bottom: 0.5rem;
 				}
 				.zone {
+					display: block;
 					flex: 0 0 88%;
+					border-top: 4px solid var(--player-color);
+					padding: 1rem;
 					scroll-snap-align: start;
 				}
 				.zone:only-child {
 					flex-basis: 100%;
+				}
+				.zone-heading {
+					display: flex;
+					justify-content: space-between;
+					align-items: baseline;
+					gap: 0.5rem;
+					margin-bottom: 1rem;
+				}
+				.heads {
+					display: grid;
+					grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 11rem));
+					justify-content: center;
+					gap: 1rem;
+				}
+				.heads > .muted {
+					display: block;
+				}
+				.head {
+					position: static;
+					width: auto;
 				}
 				.turnbar {
 					align-items: flex-start;
@@ -464,35 +486,26 @@
 			<div class="turnbar">
 				<div>
 					<h2 id="turn-title"></h2>
-					<p id="turn-help" class="muted"></p>
 				</div>
 				<button id="end-turn" class="primary" type="button">
 					End player turn
 				</button>
 			</div>
-			<div class="board">
-				<section class="body-zone">
-					<h2>Hydra body</h2>
-					<div
-						id="health"
-						class="health-coin"
-						aria-label="Hydra health"
-					></div>
-					<div class="health-controls">
-						<label for="damage">Damage</label>
-						<input
-							id="damage"
-							type="number"
-							min="1"
-							step="1"
-							value="1"
-							required
-						/>
-						<button id="deal-damage" type="button">Apply</button>
-					</div>
-					<p id="body-help" class="muted"></p>
-				</section>
-				<div id="zones" class="zones" aria-label="Player areas"></div>
+			<div class="board-viewport">
+				<div class="board">
+					<section class="body-zone" aria-label="Hydra body">
+						<div
+							id="health"
+							class="health-coin"
+							aria-label="Hydra health"
+						></div>
+						<div class="health-controls">
+							<button type="button" data-damage="1" aria-label="Deal 1 damage to the Hydra body">-1</button>
+							<button type="button" data-damage="10" aria-label="Deal 10 damage to the Hydra body">-10</button>
+						</div>
+					</section>
+					<div id="zones" class="zones" aria-label="Player areas"></div>
+				</div>
 			</div>
 			<section id="hydra-panel" class="turn-panel" aria-labelledby="hydra-panel-title" hidden></section>
 		</main>
@@ -518,6 +531,7 @@
 		</dialog>
 		<script type="module">
 			import { Head, createState, playHydraTurn } from './index.js'
+			import { layoutEllipse } from './graphics.js'
 
 			const $ = (selector) => document.querySelector(selector)
 			const colors = ['yellow', 'blue', 'red']
@@ -887,6 +901,7 @@
 				zones.replaceChildren()
 				for (const player of state.players) {
 					const zone = element('section', undefined, 'zone')
+					zone.setAttribute('aria-label', `${player.name}'s area`)
 					zone.style.setProperty(
 						'--player-color',
 						`var(--${player.color})`,
@@ -913,6 +928,60 @@
 					zones.append(zone)
 				}
 				zones.scrollLeft = scrollLeft
+				layoutBoard()
+			}
+
+			function layoutBoard() {
+				if (!state || $('#game').hidden) return
+				const board = $('.board')
+				const viewport = $('.board-viewport')
+				const body = $('.body-zone')
+				if (window.matchMedia('(max-width: 700px)').matches) {
+					board.style.removeProperty('width')
+					board.style.removeProperty('height')
+					viewport.style.removeProperty('margin-top')
+					body.style.removeProperty('top')
+					body.style.removeProperty('transform')
+					$('#zones').querySelectorAll('.head').forEach((head) => {
+						head.style.removeProperty('transform')
+					})
+					return
+				}
+
+				const turnbar = $('.turnbar')
+				const turnbarMargin = parseFloat(getComputedStyle(turnbar).marginBottom)
+				viewport.style.marginTop = `${-turnbar.offsetHeight - turnbarMargin}px`
+				const groups = Array.from($('#zones').children, (zone) =>
+					Array.from(zone.querySelectorAll('.head')),
+				)
+				const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize)
+				const headWidth = 11 * rootSize
+				const gap = rootSize
+				const topClearance = turnbar.offsetHeight + gap
+				const viewportHeight = Math.max(
+					topClearance + 1,
+					window.innerHeight - (viewport.getBoundingClientRect().top + window.scrollY) - gap,
+				)
+				const layout = layoutEllipse({
+					headHeights: groups.map((group) => group.map((head) => head.offsetHeight)),
+					viewportWidth: viewport.clientWidth,
+					viewportHeight,
+					bodyWidth: body.offsetWidth,
+					bodyHeight: body.offsetHeight,
+					headWidth,
+					gap,
+					topClearance,
+				})
+				board.style.width = `${layout.width}px`
+				board.style.height = `${layout.height}px`
+				body.style.top = `${layout.centerY}px`
+				body.style.transform = `translate(-50%, -50%) scale(${layout.bodyScale})`
+				for (const position of layout.heads) {
+					const head = groups[position.player][position.index]
+					head.style.left = `${position.x}px`
+					head.style.top = `${position.y}px`
+					head.style.transform = `scale(${layout.scale})`
+				}
 			}
 
 			function renderHydraPanel() {
@@ -996,6 +1065,25 @@
 							'Select one of the highlighted heads with the most cards, or choose it below.',
 						),
 					)
+					const choices = element('div', undefined, 'factions')
+					for (const head of candidates) {
+						const index = state.currentPlayer().hydraHeads.indexOf(head)
+						const choice = button(`Head ${index + 1}`, () => {
+							selectedHead = head
+							render()
+							$('#hydra-panel')
+								.querySelector('.head-choice[aria-pressed="true"]')
+								.focus()
+						})
+						choice.className = 'head-choice'
+						choice.setAttribute(
+							'aria-pressed',
+							String(head === selectedHead),
+						)
+						choices.append(choice)
+					}
+					panel.append(choices)
+				}
 				const resolve = button(
 					'Resolve Hydra turn',
 					() => {
@@ -1016,16 +1104,20 @@
 			function render() {
 				const current = state.currentPlayer()
 				const won = state.hydraHealth === 0
-				$('#turn-title').textContent = won
+				const title = $('#turn-title')
+				title.textContent = won
 					? 'The Hydra is defeated'
 					: state.hydraTurn
 						? `Hydra turn · ${current.name}`
 						: `${current.name}'s turn`
-				$('#turn-help').textContent = won
+				title.style.color = won ? '' : `var(--${current.color})`
+				const turnHelp = won
 					? 'The party wins.'
 					: state.hydraTurn
-						? 'Resolve the Hydra in the current player’s area.'
-						: 'Play your cards, then end your turn.'
+						? `Resolve the Hydra in ${current.name}'s ${current.color} area.`
+						: `${current.name} plays ${current.color}. Play your cards, then end your turn.`
+				title.title = turnHelp
+				title.setAttribute('aria-description', turnHelp)
 				$('#end-turn').hidden = state.hydraTurn || won
 				$('#health').textContent = String(state.hydraHealth)
 				$('#health').setAttribute(
@@ -1035,11 +1127,12 @@
 				const guarded = current
 					.headsAlive()
 					.some((head) => head.isGuard())
-				$('#deal-damage').disabled = state.hydraTurn || guarded || won
-				$('#damage').disabled = state.hydraTurn || guarded || won
-				$('#body-help').textContent = guarded
+				document.querySelectorAll('[data-damage]').forEach((button) => {
+					button.disabled = state.hydraTurn || guarded || won
+				})
+				$('.body-zone').title = guarded
 					? 'Destroy your guard heads before attacking the body.'
-					: 'Track damage dealt to the body.'
+					: 'Hydra body'
 				renderZones()
 				renderHydraPanel()
 				saveGame()
@@ -1049,40 +1142,22 @@
 				state.hydraTurn = true
 				render()
 			})
-			$('#deal-damage').addEventListener('click', () => {
-				const input = $('#damage')
-				if (!input.reportValidity()) return
-				state.hydraHealth = Math.max(
-					0,
-					state.hydraHealth - Number(input.value),
-				)
-				render()
+			document.querySelectorAll('[data-damage]').forEach((button) => {
+				button.addEventListener('click', () => {
+					state.hydraHealth = Math.max(
+						0,
+						state.hydraHealth - Number(button.dataset.damage),
+					)
+					render()
+				})
 			})
+			window.addEventListener('resize', layoutBoard)
 			setup.addEventListener('cancel', (event) => {
 				if (!state) event.preventDefault()
 			})
 			renderSetup()
 			let restored = false
 			try {
-					const choices = element('div', undefined, 'factions')
-					for (const head of candidates) {
-						const index = state.currentPlayer().hydraHeads.indexOf(head)
-						const choice = button(`Head ${index + 1}`, () => {
-							selectedHead = head
-							render()
-							$('#hydra-panel')
-								.querySelector('.head-choice[aria-pressed="true"]')
-								.focus()
-						})
-						choice.className = 'head-choice'
-						choice.setAttribute(
-							'aria-pressed',
-							String(head === selectedHead),
-						)
-						choices.append(choice)
-					}
-					panel.append(choices)
-				}
 				restored = restoreGame()
 			} catch (error) {
 				console.error('Could not restore the saved game:', error)

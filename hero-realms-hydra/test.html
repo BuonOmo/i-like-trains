@@ -26,6 +26,7 @@
 			import * as jsondiffpatch from 'https://esm.sh/jsondiffpatch@0.6.0'
 			import * as htmlFormatter from 'https://esm.sh/jsondiffpatch@0.6.0/formatters/html'
 			import { State, playHydraTurn } from './index.js'
+			import { layoutEllipse } from './graphics.js'
 
 			const results = document.querySelector('#results')
 
@@ -106,6 +107,143 @@
 					})),
 				}
 			}
+
+			function runGraphicsTest(name, test) {
+				const section = document.createElement('section')
+				section.className = 'test'
+				const title = document.createElement('h2')
+				title.textContent = name
+				section.append(title)
+				const message = document.createElement('p')
+				try {
+					test()
+					message.textContent = 'PASS'
+				} catch (error) {
+					message.className = 'test-error'
+					message.textContent = `FAIL: ${error.message}`
+				}
+				section.append(message)
+				results.append(section)
+			}
+
+			function assert(condition, message) {
+				if (!condition) throw new Error(message)
+			}
+
+			function checkEllipse(headHeights, viewportWidth = 1200, viewportHeight = 900) {
+				const dimensions = {
+					headHeights,
+					viewportWidth,
+					viewportHeight,
+					bodyWidth: 288,
+					bodyHeight: 160,
+					headWidth: 176,
+					gap: 16,
+					topClearance: 80,
+				}
+				const layout = layoutEllipse(dimensions)
+				const epsilon = 0.000001
+				const bodyWidth = dimensions.bodyWidth * layout.bodyScale
+				const bodyHeight = dimensions.bodyHeight * layout.bodyScale
+				const headWidth = dimensions.headWidth * layout.scale
+				const gap = dimensions.gap * layout.scale
+				const body = {
+					x: (layout.width - bodyWidth) / 2,
+					y: layout.centerY - bodyHeight / 2,
+					width: bodyWidth,
+					height: bodyHeight,
+				}
+				const intersects = (a, b) =>
+					a.x < b.x + b.width + gap - epsilon &&
+					a.x + a.width + gap - epsilon > b.x &&
+					a.y < b.y + b.height + gap - epsilon &&
+					a.y + a.height + gap - epsilon > b.y
+				const seen = new Set()
+				const rectangles = []
+				const tallestHead = Math.max(0, ...headHeights.flat()) * layout.scale
+				const baseX = Math.SQRT2 * (bodyWidth + headWidth + 2 * gap) / 2
+				const baseY = Math.SQRT2 * (bodyHeight + tallestHead + 2 * gap) / 2
+				const spacing = Math.hypot(headWidth + gap, tallestHead + gap)
+				const totalHeads = headHeights.flat().length
+
+				assert(layout.width === viewportWidth && layout.height === viewportHeight, 'Board does not fit the viewport')
+				assert(body.y >= dimensions.topClearance - epsilon, 'Body overlaps the turn bar')
+				for (const head of layout.heads) {
+					const key = `${head.player}:${head.index}`
+					assert(headHeights[head.player]?.[head.index] > 0, `Unexpected head ${key}`)
+					assert(!seen.has(key), `Duplicate head ${key}`)
+					seen.add(key)
+					const rectangle = {
+						x: head.x,
+						y: head.y,
+						width: headWidth,
+						height: headHeights[head.player][head.index] * layout.scale,
+					}
+					assert(rectangle.x >= -epsilon && rectangle.x + rectangle.width <= layout.width + epsilon, `${key} is outside the board horizontally`)
+					assert(rectangle.y >= dimensions.topClearance - epsilon && rectangle.y + rectangle.height <= layout.height + epsilon, `${key} is outside the board vertically`)
+					assert(!intersects(rectangle, body), `${key} overlaps the body`)
+					for (const other of rectangles) {
+						assert(!intersects(rectangle, other), `${key} overlaps another head`)
+					}
+					rectangles.push(rectangle)
+
+					const x = rectangle.x + rectangle.width / 2 - layout.width / 2
+					const y = rectangle.y + rectangle.height / 2 - layout.centerY
+					const radiusX = baseX + head.ring * spacing
+					const radiusY = baseY + head.ring * spacing
+					assert(Math.abs((x / radiusX) ** 2 + (y / radiusY) ** 2 - 1) < epsilon, `${key} is not on its ellipse`)
+					const sector = (Math.atan2(y, x) + Math.PI) / (2 * Math.PI)
+					const preceding = headHeights.slice(0, head.player).reduce((sum, group) => sum + group.length, 0)
+					assert(
+						sector >= preceding / totalHeads - epsilon &&
+						sector <= (preceding + headHeights[head.player].length) / totalHeads + epsilon,
+						`${key} is outside its player's sector`,
+					)
+				}
+				assert(seen.size === totalHeads, 'Some heads were not placed')
+				return layout
+			}
+
+			runGraphicsTest('Empty player areas', () => {
+				const layout = checkEllipse([[], [], []])
+				assert(layout.heads.length === 0, 'Expected no heads')
+			})
+
+			runGraphicsTest('Adding heads keeps each player in their sector', () => {
+				checkEllipse([[220], [220]])
+				const layout = checkEllipse([[220, 220], [220]])
+				assert(layout.heads.filter((head) => head.player === 0).length === 2, 'The new head is missing')
+			})
+
+			runGraphicsTest('Different head heights and empty areas', () => {
+				checkEllipse([[220, 176, 220], [], [176, 220]], 800)
+			})
+
+			runGraphicsTest('Crowded areas use multiple rings without overlaps', () => {
+				const sparse = checkEllipse([[220]])
+				const layout = checkEllipse([
+					Array(12).fill(220),
+					Array(7).fill(220),
+					Array(5).fill(176),
+				], 1200, 700)
+				assert(layout.heads.some((head) => head.ring > 0), 'Expected an additional ring')
+				assert(layout.scale < sparse.scale, 'Crowded heads should be smaller')
+			})
+
+			runGraphicsTest('Unequal groups share space according to head count', () => {
+				const layout = checkEllipse([Array(8).fill(220), [220]], 1200, 700)
+				const extendsPastHalf = layout.heads.some((head) => {
+					if (head.player !== 0) return false
+					const x = head.x + 176 * layout.scale / 2 - layout.width / 2
+					const y = head.y + 220 * layout.scale / 2 - layout.centerY
+					return (Math.atan2(y, x) + Math.PI) / (2 * Math.PI) > 0.5
+				})
+				assert(extendsPastHalf, 'The larger group should extend beyond half the ellipse')
+			})
+
+			runGraphicsTest('Crowded layout fits a smaller laptop viewport', () => {
+				checkEllipse([Array(8).fill(220), Array(4).fill(176)], 800, 500)
+			})
 
 			runTest(
 				'one dead, one alive',
