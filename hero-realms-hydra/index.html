@@ -189,7 +189,8 @@
 				padding: 0;
 				border-color: transparent;
 				border-radius: 50%;
-				background: url('assets/coin-combat.webp') center / contain no-repeat;
+				background: url('assets/coin-combat.webp') center / contain
+					no-repeat;
 				color: var(--dark);
 				font-weight: 800;
 			}
@@ -456,7 +457,10 @@
 				}
 				.heads {
 					display: grid;
-					grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 11rem));
+					grid-template-columns: repeat(
+						auto-fit,
+						minmax(min(100%, 10rem), 11rem)
+					);
 					justify-content: center;
 					gap: 1rem;
 				}
@@ -500,14 +504,35 @@
 							aria-label="Hydra health"
 						></div>
 						<div class="health-controls">
-							<button type="button" data-damage="1" aria-label="Deal 1 damage to the Hydra body">-1</button>
-							<button type="button" data-damage="10" aria-label="Deal 10 damage to the Hydra body">-10</button>
+							<button
+								type="button"
+								data-damage="1"
+								aria-label="Deal 1 damage to the Hydra body"
+							>
+								-1
+							</button>
+							<button
+								type="button"
+								data-damage="10"
+								aria-label="Deal 10 damage to the Hydra body"
+							>
+								-10
+							</button>
 						</div>
 					</section>
-					<div id="zones" class="zones" aria-label="Player areas"></div>
+					<div
+						id="zones"
+						class="zones"
+						aria-label="Player areas"
+					></div>
 				</div>
 			</div>
-			<section id="hydra-panel" class="turn-panel" aria-labelledby="hydra-panel-title" hidden></section>
+			<section
+				id="hydra-panel"
+				class="turn-panel"
+				aria-labelledby="hydra-panel-title"
+				hidden
+			></section>
 		</main>
 		<dialog id="setup" aria-labelledby="setup-title">
 			<form id="setup-form">
@@ -942,28 +967,39 @@
 					viewport.style.removeProperty('margin-top')
 					body.style.removeProperty('top')
 					body.style.removeProperty('transform')
-					$('#zones').querySelectorAll('.head').forEach((head) => {
-						head.style.removeProperty('transform')
-					})
+					$('#zones')
+						.querySelectorAll('.head')
+						.forEach((head) => {
+							head.style.removeProperty('transform')
+						})
 					return
 				}
 
 				const turnbar = $('.turnbar')
-				const turnbarMargin = parseFloat(getComputedStyle(turnbar).marginBottom)
+				const turnbarMargin = parseFloat(
+					getComputedStyle(turnbar).marginBottom,
+				)
 				viewport.style.marginTop = `${-turnbar.offsetHeight - turnbarMargin}px`
 				const groups = Array.from($('#zones').children, (zone) =>
 					Array.from(zone.querySelectorAll('.head')),
 				)
-				const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize)
+				const rootSize = parseFloat(
+					getComputedStyle(document.documentElement).fontSize,
+				)
 				const headWidth = 11 * rootSize
 				const gap = rootSize
 				const topClearance = turnbar.offsetHeight + gap
 				const viewportHeight = Math.max(
 					topClearance + 1,
-					window.innerHeight - (viewport.getBoundingClientRect().top + window.scrollY) - gap,
+					window.innerHeight -
+						(viewport.getBoundingClientRect().top +
+							window.scrollY) -
+						gap,
 				)
 				const layout = layoutEllipse({
-					headHeights: groups.map((group) => group.map((head) => head.offsetHeight)),
+					headHeights: groups.map((group) =>
+						group.map((head) => head.offsetHeight),
+					),
 					viewportWidth: viewport.clientWidth,
 					viewportHeight,
 					bodyWidth: body.offsetWidth,
@@ -976,11 +1012,24 @@
 				board.style.height = `${layout.height}px`
 				body.style.top = `${layout.centerY}px`
 				body.style.transform = `translate(-50%, -50%) scale(${layout.bodyScale})`
+				updateHeadSize(layout.scale)
 				for (const position of layout.heads) {
 					const head = groups[position.player][position.index]
 					head.style.left = `${position.x}px`
 					head.style.top = `${position.y}px`
-					head.style.transform = `scale(${layout.scale})`
+				}
+			}
+
+			let _headStyleSheet = null
+			function updateHeadSize(scale) {
+				if (_headStyleSheet === null) {
+					_headStyleSheet = new CSSStyleSheet()
+					_headStyleSheet.insertRule(
+						`.head { transform: scale(${scale}); }`,
+					)
+					document.adoptedStyleSheets.push(_headStyleSheet)
+				} else {
+					_headStyleSheet.cssRules[0].style.transform = `scale(${scale})`
 				}
 			}
 
@@ -1067,12 +1116,16 @@
 					)
 					const choices = element('div', undefined, 'factions')
 					for (const head of candidates) {
-						const index = state.currentPlayer().hydraHeads.indexOf(head)
+						const index = state
+							.currentPlayer()
+							.hydraHeads.indexOf(head)
 						const choice = button(`Head ${index + 1}`, () => {
 							selectedHead = head
 							render()
 							$('#hydra-panel')
-								.querySelector('.head-choice[aria-pressed="true"]')
+								.querySelector(
+									'.head-choice[aria-pressed="true"]',
+								)
 								.focus()
 						})
 						choice.className = 'head-choice'
