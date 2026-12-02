@@ -317,9 +317,21 @@
 				background: transparent;
 			}
 			.turn-panel {
-				margin-top: 1.5rem;
-				padding: 1rem 0;
-				border-top: 1px solid var(--line);
+				position: fixed;
+				z-index: 2;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				width: min(94vw, 34rem);
+				max-height: calc(100vh - 2rem);
+				max-height: calc(100dvh - 2rem);
+				overflow-y: auto;
+				overscroll-behavior: contain;
+				padding: clamp(1.25rem, 4vw, 2rem);
+				border: 1px solid var(--gold);
+				border-radius: 2rem;
+				background: var(--panel);
+				box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.6);
 			}
 			.turn-panel h2 {
 				margin-bottom: 0.5rem;
@@ -343,7 +355,8 @@
 				height: 1.75rem;
 				object-fit: contain;
 			}
-			.faction[aria-pressed='true'] {
+			.faction[aria-pressed='true'],
+			.head-choice[aria-pressed='true'] {
 				border-color: var(--gold);
 				color: var(--gold);
 			}
@@ -481,7 +494,7 @@
 				</section>
 				<div id="zones" class="zones" aria-label="Player areas"></div>
 			</div>
-			<section id="hydra-panel" class="turn-panel" hidden></section>
+			<section id="hydra-panel" class="turn-panel" aria-labelledby="hydra-panel-title" hidden></section>
 		</main>
 		<dialog id="setup" aria-labelledby="setup-title">
 			<form id="setup-form">
@@ -907,7 +920,9 @@
 				panel.hidden = !state.hydraTurn
 				panel.replaceChildren()
 				if (!state.hydraTurn) return
-				panel.append(element('h2', 'Hydra turn'))
+				const heading = element('h2', 'Hydra turn')
+				heading.id = 'hydra-panel-title'
+				panel.append(heading)
 				if (turnResult) {
 					panel.append(
 						element(
@@ -974,11 +989,11 @@
 				}
 				panel.append(factionButtons)
 				const candidates = tiedHeads()
-				if (candidates.length)
+				if (candidates.length) {
 					panel.append(
 						element(
 							'p',
-							'Select one of the highlighted heads with the most cards.',
+							'Select one of the highlighted heads with the most cards, or choose it below.',
 						),
 					)
 				const resolve = button(
@@ -1033,7 +1048,6 @@
 			$('#end-turn').addEventListener('click', () => {
 				state.hydraTurn = true
 				render()
-				$('#hydra-panel').scrollIntoView({ block: 'nearest' })
 			})
 			$('#deal-damage').addEventListener('click', () => {
 				const input = $('#damage')
@@ -1050,6 +1064,25 @@
 			renderSetup()
 			let restored = false
 			try {
+					const choices = element('div', undefined, 'factions')
+					for (const head of candidates) {
+						const index = state.currentPlayer().hydraHeads.indexOf(head)
+						const choice = button(`Head ${index + 1}`, () => {
+							selectedHead = head
+							render()
+							$('#hydra-panel')
+								.querySelector('.head-choice[aria-pressed="true"]')
+								.focus()
+						})
+						choice.className = 'head-choice'
+						choice.setAttribute(
+							'aria-pressed',
+							String(head === selectedHead),
+						)
+						choices.append(choice)
+					}
+					panel.append(choices)
+				}
 				restored = restoreGame()
 			} catch (error) {
 				console.error('Could not restore the saved game:', error)
