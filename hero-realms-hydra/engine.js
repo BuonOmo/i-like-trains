@@ -77,8 +77,12 @@ export function playHydraTurn(state, faction, chosenHead) {
 	}
 
 	const heads = player.headsAlive()
-	if (chosenHead && (!heads.includes(chosenHead) ||
-		chosenHead.totalCards !== Math.max(...heads.map((head) => head.totalCards)))) {
+	if (
+		chosenHead &&
+		(!heads.includes(chosenHead) ||
+			chosenHead.totalCards !==
+				Math.max(...heads.map((head) => head.totalCards)))
+	) {
 		throw new Error('The chosen head must be a living head with the most cards')
 	}
 	let affectedHead
@@ -87,9 +91,11 @@ export function playHydraTurn(state, faction, chosenHead) {
 		affectedHead = new Head()
 		player.hydraHeads.push(affectedHead)
 	} else if (heads.length > 0) {
-		affectedHead = chosenHead || heads.reduce((largest, head) =>
-			head.totalCards > largest.totalCards ? head : largest,
-		)
+		affectedHead =
+			chosenHead ||
+			heads.reduce((largest, head) =>
+				head.totalCards > largest.totalCards ? head : largest,
+			)
 		affectedHead.totalCards += 1
 	}
 

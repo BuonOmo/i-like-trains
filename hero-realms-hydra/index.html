@@ -566,7 +566,7 @@
 			</form>
 		</dialog>
 		<script type="module">
-			import { Head, createState, playHydraTurn } from './index.js'
+			import { Head, createState, playHydraTurn } from './engine.js'
 			import { layoutEllipse } from './graphics.js'
 
 			const $ = (selector) => document.querySelector(selector)
@@ -835,9 +835,12 @@
 			}
 
 			function sameHead(a, b) {
-				return !!a && !!b &&
+				return (
+					!!a &&
+					!!b &&
 					a.totalCards === b.totalCards &&
 					a.imperialCards === b.imperialCards
+				)
 			}
 
 			function distinctTiedHeads() {
@@ -851,7 +854,8 @@
 			}
 
 			function renderHead(player, head, index, inPanel = false) {
-				const isSelected = head === selectedHead ||
+				const isSelected =
+					head === selectedHead ||
 					(inPanel && sameHead(head, selectedHead))
 				const card = element(
 					'article',
@@ -874,7 +878,10 @@
 						render()
 						if (inPanel) {
 							panel.scrollTop = scrollTop
-							panel.querySelector('.head-choice[aria-pressed="true"]')
+							panel
+								.querySelector(
+									'.head-choice[aria-pressed="true"]',
+								)
 								.focus({ preventScroll: true })
 						} else {
 							$('#zones')
@@ -887,10 +894,7 @@
 						'aria-label',
 						`Select ${player.name}'s head ${index + 1}`,
 					)
-					choice.setAttribute(
-						'aria-pressed',
-						String(isSelected),
-					)
+					choice.setAttribute('aria-pressed', String(isSelected))
 					choice.append(portrait)
 					top.append(choice)
 				} else {
@@ -949,7 +953,8 @@
 								'Discard',
 								() => {
 									head.totalCards--
-									if (head.imperialCards > 0) head.imperialCards--
+									if (head.imperialCards > 0)
+										head.imperialCards--
 									render()
 								},
 								!allowed || head.totalCards <= 1,
@@ -1146,17 +1151,25 @@
 				const candidates = distinctTiedHeads()
 				if (candidates.length > 1) {
 					panel.append(
-						element(
-							'p',
-							'Choose the head that will be affected',
-						),
+						element('p', 'Choose the head that will be affected'),
 					)
-					const choices = element('div', undefined, 'head-choice-list')
+					const choices = element(
+						'div',
+						undefined,
+						'head-choice-list',
+					)
 					for (const head of candidates) {
 						const index = state
 							.currentPlayer()
 							.hydraHeads.indexOf(head)
-						choices.append(renderHead(state.currentPlayer(), head, index, true))
+						choices.append(
+							renderHead(
+								state.currentPlayer(),
+								head,
+								index,
+								true,
+							),
+						)
 					}
 					panel.append(choices)
 				}
