@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Hydra Challenge</title>
+		<style>
+			:root {
+				--ink: #f3ead8;
+				--muted: #c1b59d;
+				--background: #191b18;
+				--panel: #272b24;
+				--panel-deep: #20231e;
+				--line: #5a5a48;
+				--gold: #e3c177;
+				--dark: #171913;
+				--black: #000;
+				--red: #d76556;
+				--blue: #70a6ca;
+				--yellow: #dfbd5a;
+				--font-body: system-ui, sans-serif;
+				--font-display: Georgia, serif;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+				min-height: 100%;
+				overflow-x: clip;
+			}
+			body {
+				background: var(--background);
+				color: var(--ink);
+				font-family: var(--font-body);
+			}
+			button,
+			input,
+			select {
+				font: inherit;
+			}
+			button,
+			select,
+			input {
+				border: 1px solid var(--line);
+				border-radius: 10px;
+			}
+			button {
+				cursor: pointer;
+				background: var(--panel);
+				color: var(--ink);
+				padding: 0.65rem 0.85rem;
+			}
+			button:hover:not(:disabled) {
+				border-color: var(--gold);
+			}
+			button:focus-visible,
+			input:focus-visible,
+			select:focus-visible {
+				outline: 3px solid var(--gold);
+				outline-offset: 2px;
+			}
+			button:disabled {
+				cursor: not-allowed;
+				opacity: 0.48;
+			}
+			input,
+			select {
+				background: var(--panel-deep);
+				color: var(--ink);
+				padding: 0.65rem;
+				min-width: 0;
+			}
+			h1,
+			h2,
+			h3,
+			p {
+				margin: 0;
+			}
+			h1,
+			h2,
+			h3 {
+				font-family: var(--font-display);
+				overflow-wrap: anywhere;
+			}
+			.muted {
+				color: var(--muted);
+			}
+			.primary {
+				background: var(--gold);
+				border-color: var(--gold);
+				color: var(--dark);
+				font-weight: 700;
+			}
+			.primary:hover:not(:disabled) {
+				background: var(--ink);
+			}
+			.topbar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+				padding: 1rem clamp(1rem, 3vw, 2.5rem);
+				border-bottom: 1px solid var(--line);
+			}
+			.topbar h1 {
+				font-size: 1.4rem;
+			}
+			.topbar span {
+				display: block;
+				color: var(--muted);
+				font-size: 0.75rem;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+			}
+			main {
+				max-width: 1440px;
+				margin: auto;
+				padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem;
+			}
+			.turnbar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+				flex-wrap: wrap;
+				margin-bottom: 1.5rem;
+			}
+			.turnbar h2 {
+				font-size: clamp(1.5rem, 3vw, 2.2rem);
+			}
+			.turnbar p {
+				margin-top: 0.3rem;
+			}
+			.board {
+				display: grid;
+				grid-template-columns:
+					minmax(0, 1fr) minmax(15rem, 22rem)
+					minmax(0, 1fr);
+				gap: 1rem;
+				align-items: start;
+			}
+			.body-zone {
+				grid-column: 2;
+				grid-row: 1;
+				text-align: center;
+				padding: 1.5rem;
+			}
+			.body-zone h2 {
+				font-size: 1.65rem;
+			}
+			.body-zone p {
+				margin-top: 0.5rem;
+			}
+			.health-coin,
+			.stat-coin {
+				display: inline-grid;
+				place-items: center;
+				background-position: center;
+				background-repeat: no-repeat;
+				background-size: contain;
+				color: var(--dark);
+				font-weight: 800;
+				font-size: 1rem;
+			}
+			.health-coin {
+				background-image: url('assets/coin-health.webp');
+				width: 7rem;
+				height: 7rem;
+				font-size: 1.6rem;
+				margin: 0.75rem auto;
+				color: var(--black);
+			}
+			#health {
+				color: var(--black);
+			}
+			.health-controls {
+				display: flex;
+				justify-content: center;
+				gap: 0.5rem;
+				align-items: center;
+			}
+			.health-controls input {
+				width: 5rem;
+			}
+			.zones {
+				display: contents;
+			}
+			.zone {
+				min-width: 0;
+				border-top: 4px solid var(--player-color);
+				padding: 1rem;
+			}
+			.zone:nth-child(1) {
+				grid-column: 1;
+				grid-row: 1;
+			}
+			.zone:nth-child(2) {
+				grid-column: 3;
+				grid-row: 1;
+			}
+			.zone:nth-child(3) {
+				grid-column: 2;
+				grid-row: 2;
+			}
+			.zone-heading {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: 0.5rem;
+				margin-bottom: 1rem;
+			}
+			.zone-heading h2 {
+				font-size: 1.35rem;
+			}
+			.zone-heading span {
+				color: var(--muted);
+				font-size: 0.8rem;
+			}
+			.heads {
+				display: grid;
+				grid-template-columns: repeat(
+					auto-fit,
+					minmax(min(100%, 10rem), 11rem)
+				);
+				justify-content: center;
+				gap: 1rem;
+			}
+			.head {
+				min-width: 0;
+				text-align: center;
+			}
+			.head.dead {
+				opacity: 0.65;
+			}
+			.head-top {
+				position: relative;
+				display: grid;
+				place-items: center;
+				width: 100%;
+				height: 11rem;
+				margin: auto;
+			}
+			.head-image {
+				width: 10rem;
+				height: 10rem;
+				max-width: 100%;
+				object-fit: contain;
+			}
+			.head-select {
+				display: grid;
+				place-items: center;
+				width: 100%;
+				height: 100%;
+				padding: 0.25rem;
+				border: 2px solid transparent;
+				border-radius: 12px;
+				background: transparent;
+			}
+			.head-select .head-image {
+				filter: drop-shadow(0 0 4px var(--gold));
+			}
+			.head-select[aria-pressed='true'] .head-image {
+				filter: drop-shadow(0 0 10px var(--gold));
+			}
+			.stats {
+				position: relative;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				width: 80%;
+				margin: -2rem auto 0;
+				font-size: 0.85rem;
+			}
+			.stat {
+				position: relative;
+				display: flex;
+				align-items: center;
+			}
+			.stat-coin {
+				width: 2.75rem;
+				height: 2.75rem;
+				background-image: url('assets/coin-combat.webp');
+			}
+			.defense-icon {
+				background-image: url('assets/icon-defense.webp');
+			}
+			.guard-icon {
+				background-image: url('assets/icon-guard.webp');
+				color: white;
+			}
+			.actions {
+				display: flex;
+				justify-content: space-between;
+				gap: 0.4rem;
+				margin: 0 auto;
+				width: 80%;
+			}
+			.actions button {
+				font-size: 0.78rem;
+				padding: 0.5rem 0.25rem;
+				border-color: transparent;
+				background: transparent;
+			}
+			.turn-panel {
+				margin-top: 1.5rem;
+				padding: 1rem 0;
+				border-top: 1px solid var(--line);
+			}
+			.turn-panel h2 {
+				margin-bottom: 0.5rem;
+			}
+			.turn-panel p {
+				margin: 0.5rem 0;
+			}
+			.factions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin: 1rem 0;
+			}
+			.faction {
+				display: flex;
+				align-items: center;
+				gap: 0.4rem;
+			}
+			.faction img {
+				width: 1.75rem;
+				height: 1.75rem;
+				object-fit: contain;
+			}
+			.faction[aria-pressed='true'] {
+				border-color: var(--gold);
+				color: var(--gold);
+			}
+			.turn-panel label {
+				display: block;
+				margin: 0.75rem 0;
+			}
+			.turn-panel select {
+				display: block;
+				margin-top: 0.4rem;
+			}
+			dialog {
+				width: min(94vw, 34rem);
+				max-height: 90vh;
+				overflow-y: auto;
+				background: var(--panel);
+				color: var(--ink);
+				border: 1px solid var(--gold);
+				border-radius: 16px;
+				padding: clamp(1rem, 4vw, 2rem);
+			}
+			dialog::backdrop {
+				background: rgba(0, 0, 0, 0.8);
+			}
+			dialog h2 {
+				font-size: 2rem;
+			}
+			dialog p {
+				margin: 0.5rem 0 1.25rem;
+			}
+			.setup-count {
+				display: block;
+				margin-bottom: 1rem;
+			}
+			.setup-count select {
+				margin-left: 0.5rem;
+			}
+			.player-fields {
+				display: grid;
+				gap: 0.75rem;
+				margin-bottom: 1.5rem;
+			}
+			.player-row {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) minmax(6rem, 8rem);
+				gap: 0.75rem;
+			}
+			.player-row label {
+				display: grid;
+				gap: 0.3rem;
+				color: var(--muted);
+				font-size: 0.85rem;
+			}
+			.player-row input,
+			.player-row select {
+				width: 100%;
+			}
+			.error {
+				color: var(--red);
+				min-height: 1.5em;
+			}
+			.storage-warning {
+				color: var(--red);
+				padding: 1rem clamp(1rem, 3vw, 2.5rem);
+			}
+			@media (max-width: 700px) {
+				.board {
+					display: flex;
+					flex-direction: column;
+				}
+				.body-zone {
+					width: 100%;
+				}
+				.zones {
+					display: flex;
+					width: 100%;
+					overflow-x: auto;
+					scroll-snap-type: x mandatory;
+					gap: 0.75rem;
+					padding-bottom: 0.5rem;
+				}
+				.zone {
+					flex: 0 0 88%;
+					scroll-snap-align: start;
+				}
+				.zone:only-child {
+					flex-basis: 100%;
+				}
+				.turnbar {
+					align-items: flex-start;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<header class="topbar">
+			<div>
+				<span>Hero Realms</span>
+				<h1>Hydra Challenge</h1>
+			</div>
+			<button id="new-game" type="button">New game</button>
+		</header>
+		<p id="storage-warning" class="storage-warning" role="alert" hidden></p>
+		<main id="game" hidden>
+			<div class="turnbar">
+				<div>
+					<h2 id="turn-title"></h2>
+					<p id="turn-help" class="muted"></p>
+				</div>
+				<button id="end-turn" class="primary" type="button">
+					End player turn
+				</button>
+			</div>
+			<div class="board">
+				<section class="body-zone">
+					<h2>Hydra body</h2>
+					<div
+						id="health"
+						class="health-coin"
+						aria-label="Hydra health"
+					></div>
+					<div class="health-controls">
+						<label for="damage">Damage</label>
+						<input
+							id="damage"
+							type="number"
+							min="1"
+							step="1"
+							value="1"
+							required
+						/>
+						<button id="deal-damage" type="button">Apply</button>
+					</div>
+					<p id="body-help" class="muted"></p>
+				</section>
+				<div id="zones" class="zones" aria-label="Player areas"></div>
+			</div>
+			<section id="hydra-panel" class="turn-panel" hidden></section>
+		</main>
+		<dialog id="setup" aria-labelledby="setup-title">
+			<form id="setup-form">
+				<h2 id="setup-title">Gather your party</h2>
+				<p class="muted">
+					Choose one to three players. Each player gets a different
+					Hydra head color.
+				</p>
+				<label class="setup-count"
+					>Players
+					<select id="player-count">
+						<option value="1">1 player</option>
+						<option value="2">2 players</option>
+						<option value="3">3 players</option>
+					</select>
+				</label>
+				<div id="player-fields" class="player-fields"></div>
+				<p id="setup-error" class="error" role="alert"></p>
+				<button class="primary" type="submit">Start game</button>
+			</form>
+		</dialog>
+		<script type="module">
+			import { Head, createState, playHydraTurn } from './index.js'
+
+			const $ = (selector) => document.querySelector(selector)
+			const colors = ['yellow', 'blue', 'red']
+			const factions = ['guild', 'imperial', 'wild', 'necros']
+			const storageKey = 'hero-realms-hydra-game'
+			const setup = $('#setup')
+			let state
+			let selectedFaction = 'guild'
+			let selectedHead = null
+			let turnResult = null
+
+			function saveGame() {
+				try {
+					const selectedHeadIndex = selectedHead
+						? state.currentPlayer().hydraHeads.indexOf(selectedHead)
+						: null
+					localStorage.setItem(
+						storageKey,
+						JSON.stringify({
+							version: 1,
+							state,
+							selectedFaction,
+							selectedHeadIndex,
+							turnResult,
+						}),
+					)
+					$('#storage-warning').hidden = true
+				} catch (error) {
+					console.error('Could not save the game:', error)
+					$('#storage-warning').textContent =
+						'Could not save this game in your browser. Reloading may lose your progress.'
+					$('#storage-warning').hidden = false
+				}
+			}
+
+			function restoreGame() {
+				const saved = localStorage.getItem(storageKey)
+				if (saved === null) return false
+				const data = JSON.parse(saved)
+				const game = data?.state
+				const nonnegativeInteger = (value) =>
+					Number.isSafeInteger(value) && value >= 0
+				if (
+					data.version !== 1 ||
+					!game ||
+					!nonnegativeInteger(game.hydraHealth) ||
+					typeof game.hydraTurn !== 'boolean' ||
+					!Array.isArray(game.players) ||
+					game.players.length < 1 ||
+					game.players.length > 3 ||
+					!nonnegativeInteger(game.currentPlayerIndex) ||
+					game.currentPlayerIndex >= game.players.length ||
+					!factions.includes(data.selectedFaction)
+				) {
+					throw new Error('Invalid saved game')
+				}
+				for (const player of game.players) {
+					if (
+						!player ||
+						typeof player.name !== 'string' ||
+						!player.name.trim() ||
+						!colors.includes(player.color) ||
+						!Array.isArray(player.hydraHeads)
+					) {
+						throw new Error('Invalid saved player')
+					}
+					for (const head of player.hydraHeads) {
+						if (
+							!head ||
+							typeof head.isDead !== 'boolean' ||
+							!nonnegativeInteger(head.totalCards) ||
+							head.totalCards < 1 ||
+							!nonnegativeInteger(head.imperialCards) ||
+							head.imperialCards > head.totalCards
+						) {
+							throw new Error('Invalid saved head')
+						}
+					}
+				}
+				if (new Set(game.players.map((player) => player.color)).size !== game.players.length) {
+					throw new Error('Invalid saved player colors')
+				}
+				if (
+					data.turnResult !== null &&
+					(!game.hydraTurn ||
+						!data.turnResult ||
+						!nonnegativeInteger(data.turnResult.combat) ||
+						![null, 'discard two cards', 'sacrifice the last market card'].includes(data.turnResult.todo))
+				) {
+					throw new Error('Invalid saved turn result')
+				}
+				const restored = createState(game.players)
+				restored.hydraHealth = game.hydraHealth
+				restored.hydraTurn = game.hydraTurn
+				restored.currentPlayerIndex = game.currentPlayerIndex
+				restored.players.forEach((player, index) => {
+					player.hydraHeads = game.players[index].hydraHeads.map((savedHead) => {
+						const head = new Head()
+						head.isDead = savedHead.isDead
+						head.imperialCards = savedHead.imperialCards
+						head.totalCards = savedHead.totalCards
+						return head
+					})
+				})
+				let restoredHead = null
+				if (data.selectedHeadIndex !== null) {
+					const heads = restored.currentPlayer().hydraHeads
+					if (!nonnegativeInteger(data.selectedHeadIndex) || data.selectedHeadIndex >= heads.length) {
+						throw new Error('Invalid saved head selection')
+					}
+					restoredHead = heads[data.selectedHeadIndex]
+					const livingHeads = restored.currentPlayer().headsAlive()
+					const max = Math.max(...livingHeads.map((head) => head.totalCards))
+					if (
+						!restored.hydraTurn ||
+						data.turnResult !== null ||
+						data.selectedFaction === 'necros' ||
+						restoredHead.isDead ||
+						restoredHead.totalCards !== max ||
+						livingHeads.filter((head) => head.totalCards === max).length < 2
+					) {
+						throw new Error('Invalid saved head selection')
+					}
+				}
+				state = restored
+				selectedFaction = data.selectedFaction
+				selectedHead = restoredHead
+				turnResult = data.turnResult
+				return true
+			}
+
+			function element(tag, text, className) {
+				const node = document.createElement(tag)
+				if (text !== undefined) node.textContent = text
+				if (className) node.className = className
+				return node
+			}
+
+			function button(text, action, disabled = false) {
+				const node = element('button', text)
+				node.type = 'button'
+				node.disabled = disabled
+				node.addEventListener('click', action)
+				return node
+			}
+
+			function image(path, alt = '') {
+				const node = document.createElement('img')
+				node.src = path
+				node.alt = alt
+				return node
+			}
+
+			function renderSetup() {
+				const fields = $('#player-fields')
+				fields.replaceChildren()
+				for (let i = 0; i < Number($('#player-count').value); i++) {
+					const row = element('div', undefined, 'player-row')
+					const nameLabel = element('label', `Player ${i + 1} name`)
+					const name = document.createElement('input')
+					name.name = `name-${i}`
+					name.value = `Player ${i + 1}`
+					name.required = true
+					name.maxLength = 30
+					nameLabel.append(name)
+					const colorLabel = element('label', 'Color')
+					const color = document.createElement('select')
+					color.name = `color-${i}`
+					for (const value of colors) {
+						const option = element(
+							'option',
+							value[0].toUpperCase() + value.slice(1),
+						)
+						option.value = value
+						color.append(option)
+					}
+					color.value = colors[i]
+					colorLabel.append(color)
+					row.append(nameLabel, colorLabel)
+					fields.append(row)
+				}
+				$('#setup-error').textContent = ''
+			}
+
+			$('#player-count').addEventListener('change', renderSetup)
+			$('#new-game').addEventListener('click', () => {
+				renderSetup()
+				setup.showModal()
+			})
+			$('#setup-form').addEventListener('submit', (event) => {
+				event.preventDefault()
+				const form = new FormData(event.currentTarget)
+				const players = Array.from(
+					{ length: Number($('#player-count').value) },
+					(_, i) => ({
+						name: form.get(`name-${i}`).trim(),
+						color: form.get(`color-${i}`),
+					}),
+				)
+				if (players.some((player) => !player.name)) {
+					$('#setup-error').textContent =
+						'Enter a name for each player.'
+					return
+				}
+				if (
+					new Set(players.map((player) => player.color)).size !==
+					players.length
+				) {
+					$('#setup-error').textContent =
+						'Choose a different color for each player.'
+					return
+				}
+				state = createState(players)
+				selectedFaction = 'guild'
+				selectedHead = null
+				turnResult = null
+				setup.close()
+				$('#game').hidden = false
+				render()
+			})
+
+			function canTarget(player, head) {
+				if (state.hydraTurn || state.hydraHealth === 0 || head.isDead)
+					return false
+				const currentGuard = state
+					.currentPlayer()
+					.headsAlive()
+					.some((item) => item.isGuard())
+				if (currentGuard && player !== state.currentPlayer())
+					return false
+				const areaGuard = player
+					.headsAlive()
+					.some((item) => item.isGuard())
+				return !areaGuard || head.isGuard()
+			}
+
+			function tiedHeads() {
+				if (
+					!state.hydraTurn ||
+					turnResult ||
+					selectedFaction === 'necros'
+				)
+					return []
+				const heads = state.currentPlayer().headsAlive()
+				const max = Math.max(0, ...heads.map((head) => head.totalCards))
+				const candidates = heads.filter(
+					(head) => head.totalCards === max,
+				)
+				return candidates.length > 1 ? candidates : []
+			}
+
+			function renderHead(player, head, index) {
+				const card = element(
+					'article',
+					undefined,
+					`head${head.isDead ? ' dead' : ''}${head === selectedHead ? ' selected' : ''}`,
+				)
+				const top = element('div', undefined, 'head-top')
+				const portrait = image(`assets/head-${player.color}.png`)
+				portrait.className = 'head-image'
+				if (
+					player === state.currentPlayer() &&
+					tiedHeads().includes(head)
+				) {
+					const choice = button('', () => {
+						selectedHead = head
+						render()
+						$('#zones')
+							.querySelector('[aria-pressed="true"]')
+							.focus()
+					})
+					choice.className = 'head-select'
+					choice.setAttribute(
+						'aria-label',
+						`Select ${player.name}'s head ${index + 1}`,
+					)
+					choice.setAttribute(
+						'aria-pressed',
+						String(head === selectedHead),
+					)
+					choice.append(portrait)
+					top.append(choice)
+				} else {
+					top.append(portrait)
+				}
+				if (head.isDead) {
+					top.title = 'Destroyed · grows next Hydra turn'
+					portrait.alt = top.title
+				}
+				card.append(top)
+				if (!head.isDead) {
+					const stats = element('div', undefined, 'stats')
+					const combat = element('div', undefined, 'stat')
+					const combatCoin = element(
+						'span',
+						String(head.combat()),
+						'stat-coin',
+					)
+					combatCoin.title = 'Combat'
+					combatCoin.setAttribute('role', 'img')
+					combatCoin.setAttribute(
+						'aria-label',
+						`Combat: ${head.combat()}`,
+					)
+					combat.append(combatCoin)
+					const defense = element('div', undefined, 'stat')
+					const icon = element(
+						'span',
+						String(head.health()),
+						`stat-coin ${head.isGuard() ? 'guard-icon' : 'defense-icon'}`,
+					)
+					icon.title = head.isGuard() ? 'Defense (guard)' : 'Defense'
+					icon.setAttribute('role', 'img')
+					icon.setAttribute(
+						'aria-label',
+						`Defense: ${head.health()}${head.isGuard() ? ', guard' : ''}`,
+					)
+					defense.append(icon)
+					stats.append(combat, defense)
+					card.append(stats)
+					const actions = element('div', undefined, 'actions')
+					const allowed = canTarget(player, head)
+					actions.append(
+						button(
+							'Destroy',
+							() => {
+								head.isDead = true
+								render()
+							},
+							!allowed,
+						),
+					)
+					actions.append(
+						button(
+							'Discard',
+							() => {
+								head.totalCards--
+								if (head.imperialCards > 0) head.imperialCards--
+								render()
+							},
+							!allowed || head.totalCards <= 1,
+						),
+					)
+					card.append(actions)
+				}
+				return card
+			}
+
+			function renderZones() {
+				const zones = $('#zones')
+				const scrollLeft = zones.scrollLeft
+				zones.replaceChildren()
+				for (const player of state.players) {
+					const zone = element('section', undefined, 'zone')
+					zone.style.setProperty(
+						'--player-color',
+						`var(--${player.color})`,
+					)
+					const heading = element('div', undefined, 'zone-heading')
+					heading.append(
+						element('h2', player.name),
+						element(
+							'span',
+							player === state.currentPlayer()
+								? 'Current player'
+								: 'Player area',
+						),
+					)
+					const heads = element('div', undefined, 'heads')
+					player.hydraHeads.forEach((head, index) =>
+						heads.append(renderHead(player, head, index)),
+					)
+					if (!player.hydraHeads.length)
+						heads.append(
+							element('p', 'No heads in this area.', 'muted'),
+						)
+					zone.append(heading, heads)
+					zones.append(zone)
+				}
+				zones.scrollLeft = scrollLeft
+			}
+
+			function renderHydraPanel() {
+				const panel = $('#hydra-panel')
+				panel.hidden = !state.hydraTurn
+				panel.replaceChildren()
+				if (!state.hydraTurn) return
+				panel.append(element('h2', 'Hydra turn'))
+				if (turnResult) {
+					panel.append(
+						element(
+							'p',
+							`Villainous attack: ${turnResult.combat} combat against ${state.currentPlayer().name}.`,
+						),
+					)
+					if (turnResult.todo)
+						panel.append(
+							element(
+								'p',
+								turnResult.todo === 'discard two cards'
+									? 'Discard two cards at random.'
+									: 'Sacrifice the last market card.',
+							),
+						)
+					panel.append(
+						element(
+							'p',
+							'Resolve the attack and update the physical market and cards.',
+							'muted',
+						),
+					)
+					const next = button('Next player', () => {
+						state.currentPlayerIndex =
+							(state.currentPlayerIndex + 1) %
+							state.players.length
+						state.hydraTurn = false
+						selectedHead = null
+						turnResult = null
+						render()
+					})
+					next.className = 'primary'
+					panel.append(next)
+					return
+				}
+				panel.append(
+					element(
+						'p',
+						'Choose the faction of the last market card. If it has no faction, choose Guild.',
+						'muted',
+					),
+				)
+				const factionButtons = element('div', undefined, 'factions')
+				for (const faction of factions) {
+					const choice = button(
+						faction[0].toUpperCase() + faction.slice(1),
+						() => {
+							selectedFaction = faction
+							selectedHead = null
+							render()
+							$('#hydra-panel')
+								.querySelector('[aria-pressed="true"]')
+								.focus()
+						},
+					)
+					choice.className = 'faction'
+					choice.setAttribute(
+						'aria-pressed',
+						String(faction === selectedFaction),
+					)
+					choice.prepend(image(`assets/faction-${faction}.webp`))
+					factionButtons.append(choice)
+				}
+				panel.append(factionButtons)
+				const candidates = tiedHeads()
+				if (candidates.length)
+					panel.append(
+						element(
+							'p',
+							'Select one of the highlighted heads with the most cards.',
+						),
+					)
+				const resolve = button(
+					'Resolve Hydra turn',
+					() => {
+						turnResult = playHydraTurn(
+							state,
+							selectedFaction,
+							selectedHead || undefined,
+						)
+						selectedHead = null
+						render()
+					},
+					candidates.length > 0 && !selectedHead,
+				)
+				resolve.className = 'primary'
+				panel.append(resolve)
+			}
+
+			function render() {
+				const current = state.currentPlayer()
+				const won = state.hydraHealth === 0
+				$('#turn-title').textContent = won
+					? 'The Hydra is defeated'
+					: state.hydraTurn
+						? `Hydra turn · ${current.name}`
+						: `${current.name}'s turn`
+				$('#turn-help').textContent = won
+					? 'The party wins.'
+					: state.hydraTurn
+						? 'Resolve the Hydra in the current player’s area.'
+						: 'Play your cards, then end your turn.'
+				$('#end-turn').hidden = state.hydraTurn || won
+				$('#health').textContent = String(state.hydraHealth)
+				$('#health').setAttribute(
+					'aria-label',
+					`Hydra health: ${state.hydraHealth}`,
+				)
+				const guarded = current
+					.headsAlive()
+					.some((head) => head.isGuard())
+				$('#deal-damage').disabled = state.hydraTurn || guarded || won
+				$('#damage').disabled = state.hydraTurn || guarded || won
+				$('#body-help').textContent = guarded
+					? 'Destroy your guard heads before attacking the body.'
+					: 'Track damage dealt to the body.'
+				renderZones()
+				renderHydraPanel()
+				saveGame()
+			}
+
+			$('#end-turn').addEventListener('click', () => {
+				state.hydraTurn = true
+				render()
+				$('#hydra-panel').scrollIntoView({ block: 'nearest' })
+			})
+			$('#deal-damage').addEventListener('click', () => {
+				const input = $('#damage')
+				if (!input.reportValidity()) return
+				state.hydraHealth = Math.max(
+					0,
+					state.hydraHealth - Number(input.value),
+				)
+				render()
+			})
+			setup.addEventListener('cancel', (event) => {
+				if (!state) event.preventDefault()
+			})
+			renderSetup()
+			let restored = false
+			try {
+				restored = restoreGame()
+			} catch (error) {
+				console.error('Could not restore the saved game:', error)
+				$('#setup-error').textContent =
+					'Could not restore the saved game. Starting a new game will replace it if browser storage is available.'
+			}
+			if (restored) {
+				$('#game').hidden = false
+				render()
+			} else {
+				setup.showModal()
+			}
+		</script>
+	</body>
+</html>

@@ -109,7 +109,14 @@ NOTE: player's turn abilities should take into account guard status.
 
 ## Graphics
 
-Hydra's
+### Assets
+
+| Path | Description |
+| ---- | ----------- |
+| `assets/coin-<kind>.webp` | `combat` or `health` to use with a value inside.
+| `assets/faction-<faction>.webp` | `guild`, `imperial`, `necros` and `wild` logos.
+| `assets/head-<color>.png` | Hydra heads per player color (`blue`, `yellow`, `red`).
+| `assets/icon-<kind>.webp` | `defense` or `guard` for hydra heads.
 
 ## Resources
 

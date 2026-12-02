@@ -1,4 +1,4 @@
-class Head {
+export class Head {
 	constructor() {
 		this.isDead = false
 		this.imperialCards = 0
@@ -18,7 +18,7 @@ class Head {
 	}
 }
 
-class Player {
+export class Player {
 	constructor(name = '', color = '') {
 		this.name = name
 		this.color = color
@@ -55,16 +55,18 @@ export class State {
 	}
 }
 
-function createState(playerInformations) {
+export function createState(playerInformations) {
 	const state = new State()
+	state.hydraHealth = playerInformations.length * 40
 	for (const info of playerInformations) {
 		const player = new Player(info.name, info.color)
+		player.hydraHeads.push(new Head())
 		state.players.push(player)
 	}
 	return state
 }
 
-export function playHydraTurn(state, faction) {
+export function playHydraTurn(state, faction, chosenHead) {
 	if (!['guild', 'imperial', 'necros', 'wild'].includes(faction)) {
 		throw new Error(`Unknown faction: ${faction}`)
 	}
@@ -75,13 +77,17 @@ export function playHydraTurn(state, faction) {
 	}
 
 	const heads = player.headsAlive()
+	if (chosenHead && (!heads.includes(chosenHead) ||
+		chosenHead.totalCards !== Math.max(...heads.map((head) => head.totalCards)))) {
+		throw new Error('The chosen head must be a living head with the most cards')
+	}
 	let affectedHead
 
 	if (faction === 'necros') {
 		affectedHead = new Head()
 		player.hydraHeads.push(affectedHead)
 	} else if (heads.length > 0) {
-		affectedHead = heads.reduce((largest, head) =>
+		affectedHead = chosenHead || heads.reduce((largest, head) =>
 			head.totalCards > largest.totalCards ? head : largest,
 		)
 		affectedHead.totalCards += 1
