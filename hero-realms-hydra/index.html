@@ -248,6 +248,12 @@
 				max-width: 100%;
 				object-fit: contain;
 			}
+			.head-image-blue {
+				transform: translateY(1.1rem);
+			}
+			.head-image-red {
+				transform: translateY(1rem);
+			}
 			.head-select {
 				display: grid;
 				place-items: center;
@@ -773,7 +779,7 @@
 				)
 				const top = element('div', undefined, 'head-top')
 				const portrait = image(`assets/head-${player.color}.png`)
-				portrait.className = 'head-image'
+				portrait.className = `head-image head-image-${player.color}`
 				if (
 					player === state.currentPlayer() &&
 					tiedHeads().includes(head)
