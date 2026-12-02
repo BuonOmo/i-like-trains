@@ -264,6 +264,17 @@
 			.head-select[aria-pressed='true'] .head-image {
 				filter: drop-shadow(0 0 10px var(--gold));
 			}
+			.head-choice-list {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.75rem;
+				margin: 1rem 0;
+			}
+			.head-choice-card {
+				position: static;
+				flex: 0 0 11rem;
+			}
 			.stats {
 				position: relative;
 				display: flex;
@@ -823,34 +834,62 @@
 				return candidates.length > 1 ? candidates : []
 			}
 
-			function renderHead(player, head, index) {
+			function sameHead(a, b) {
+				return !!a && !!b &&
+					a.totalCards === b.totalCards &&
+					a.imperialCards === b.imperialCards
+			}
+
+			function distinctTiedHeads() {
+				const distinct = []
+				for (const head of tiedHeads()) {
+					if (!distinct.some((other) => sameHead(head, other))) {
+						distinct.push(head)
+					}
+				}
+				return distinct
+			}
+
+			function renderHead(player, head, index, inPanel = false) {
+				const isSelected = head === selectedHead ||
+					(inPanel && sameHead(head, selectedHead))
 				const card = element(
 					'article',
 					undefined,
-					`head${head.isDead ? ' dead' : ''}${head === selectedHead ? ' selected' : ''}`,
+					`head${inPanel ? ' head-choice-card' : ''}${head.isDead ? ' dead' : ''}${isSelected ? ' selected' : ''}`,
 				)
 				const top = element('div', undefined, 'head-top')
 				const portrait = image(`assets/head-${player.color}.png`)
 				portrait.className = `head-image head-image-${player.color}`
 				if (
-					player === state.currentPlayer() &&
-					tiedHeads().includes(head)
+					inPanel ||
+					(player === state.currentPlayer() &&
+						distinctTiedHeads().length > 1 &&
+						tiedHeads().includes(head))
 				) {
 					const choice = button('', () => {
+						const panel = $('#hydra-panel')
+						const scrollTop = panel.scrollTop
 						selectedHead = head
 						render()
-						$('#zones')
-							.querySelector('[aria-pressed="true"]')
-							.focus()
+						if (inPanel) {
+							panel.scrollTop = scrollTop
+							panel.querySelector('.head-choice[aria-pressed="true"]')
+								.focus({ preventScroll: true })
+						} else {
+							$('#zones')
+								.querySelector('[aria-pressed="true"]')
+								.focus()
+						}
 					})
-					choice.className = 'head-select'
+					choice.className = `head-select${inPanel ? ' head-choice' : ''}`
 					choice.setAttribute(
 						'aria-label',
 						`Select ${player.name}'s head ${index + 1}`,
 					)
 					choice.setAttribute(
 						'aria-pressed',
-						String(head === selectedHead),
+						String(isSelected),
 					)
 					choice.append(portrait)
 					top.append(choice)
@@ -892,30 +931,32 @@
 					defense.append(icon)
 					stats.append(combat, defense)
 					card.append(stats)
-					const actions = element('div', undefined, 'actions')
-					const allowed = canTarget(player, head)
-					actions.append(
-						button(
-							'Destroy',
-							() => {
-								head.isDead = true
-								render()
-							},
-							!allowed,
-						),
-					)
-					actions.append(
-						button(
-							'Discard',
-							() => {
-								head.totalCards--
-								if (head.imperialCards > 0) head.imperialCards--
-								render()
-							},
-							!allowed || head.totalCards <= 1,
-						),
-					)
-					card.append(actions)
+					if (!inPanel) {
+						const actions = element('div', undefined, 'actions')
+						const allowed = canTarget(player, head)
+						actions.append(
+							button(
+								'Destroy',
+								() => {
+									head.isDead = true
+									render()
+								},
+								!allowed,
+							),
+						)
+						actions.append(
+							button(
+								'Discard',
+								() => {
+									head.totalCards--
+									if (head.imperialCards > 0) head.imperialCards--
+									render()
+								},
+								!allowed || head.totalCards <= 1,
+							),
+						)
+						card.append(actions)
+					}
 				}
 				return card
 			}
@@ -967,11 +1008,7 @@
 					viewport.style.removeProperty('margin-top')
 					body.style.removeProperty('top')
 					body.style.removeProperty('transform')
-					$('#zones')
-						.querySelectorAll('.head')
-						.forEach((head) => {
-							head.style.removeProperty('transform')
-						})
+					updateHeadSize(1)
 					return
 				}
 
@@ -1025,7 +1062,7 @@
 				if (_headStyleSheet === null) {
 					_headStyleSheet = new CSSStyleSheet()
 					_headStyleSheet.insertRule(
-						`.head { transform: scale(${scale}); }`,
+						`.board .head { transform: scale(${scale}); }`,
 					)
 					document.adoptedStyleSheets.push(_headStyleSheet)
 				} else {
@@ -1106,34 +1143,20 @@
 					factionButtons.append(choice)
 				}
 				panel.append(factionButtons)
-				const candidates = tiedHeads()
-				if (candidates.length) {
+				const candidates = distinctTiedHeads()
+				if (candidates.length > 1) {
 					panel.append(
 						element(
 							'p',
-							'Select one of the highlighted heads with the most cards, or choose it below.',
+							'Choose the head that will be affected',
 						),
 					)
-					const choices = element('div', undefined, 'factions')
+					const choices = element('div', undefined, 'head-choice-list')
 					for (const head of candidates) {
 						const index = state
 							.currentPlayer()
 							.hydraHeads.indexOf(head)
-						const choice = button(`Head ${index + 1}`, () => {
-							selectedHead = head
-							render()
-							$('#hydra-panel')
-								.querySelector(
-									'.head-choice[aria-pressed="true"]',
-								)
-								.focus()
-						})
-						choice.className = 'head-choice'
-						choice.setAttribute(
-							'aria-pressed',
-							String(head === selectedHead),
-						)
-						choices.append(choice)
+						choices.append(renderHead(state.currentPlayer(), head, index, true))
 					}
 					panel.append(choices)
 				}
@@ -1148,7 +1171,7 @@
 						selectedHead = null
 						render()
 					},
-					candidates.length > 0 && !selectedHead,
+					candidates.length > 1 && !selectedHead,
 				)
 				resolve.className = 'primary'
 				panel.append(resolve)
@@ -1156,6 +1179,10 @@
 
 			function render() {
 				const current = state.currentPlayer()
+				const candidates = distinctTiedHeads()
+				if (candidates.length === 1 && !selectedHead) {
+					selectedHead = candidates[0]
+				}
 				const won = state.hydraHealth === 0
 				const title = $('#turn-title')
 				title.textContent = won
